@@ -1,19 +1,18 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { platformApi } from '../api/platform';
 import { FormRow2 } from '../components/patterns/FormGrid';
 import { Button } from '../components/ui/Button';
 import { FormGroup } from '../components/ui/FormGroup';
 import { Modal, ModalFooter } from '../components/ui/Modal';
+import {
+  crmRolesForTier,
+  productAccessLabel,
+  resolveCrmSeatRoleId,
+} from '../constants/crmRoles';
 import { useApp } from '../context/AppContext';
 import { useModal } from '../context/ModalContext';
 import { useToast } from '../context/ToastContext';
-
-const ROLE_OPTIONS = [
-  'Batch Admin',
-  'Brand Manager',
-  'CRM Admin',
-  'User',
-] as const;
+import { normalizeCrmTier } from '../utils/clientTier';
 
 function splitName(full: string) {
   const parts = full.trim().split(/\s+/);
@@ -24,12 +23,22 @@ function splitName(full: string) {
 export function TeamMemberModal() {
   const { isOpen, closeModal } = useModal();
   const { showToast } = useToast();
-  const { teamMemberClientId, teamMemberEdit, notifyTeamReload } = useApp();
+  const {
+    teamMemberClientId,
+    teamMemberEdit,
+    notifyTeamReload,
+    selectedClient,
+  } = useApp();
+
+  const tier = selectedClient ? normalizeCrmTier(selectedClient) : null;
+  const roleOptions = useMemo(() => crmRolesForTier(tier), [tier]);
+  const accessLabel = productAccessLabel(selectedClient);
+  const hasCrmPackage = !!(selectedClient?.crmEnabled || selectedClient?.crm || tier);
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<string>(ROLE_OPTIONS[0]);
+  const [role, setRole] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
   const open = isOpen('teammember');
@@ -41,17 +50,23 @@ export function TeamMemberModal() {
       setFirstName('');
       setLastName('');
       setEmail('');
-      setRole(ROLE_OPTIONS[0]);
+      setRole('');
       return;
     }
+    const defaultRole = roleOptions[0]?.id || '';
     if (teamMemberEdit) {
       const { first, last } = splitName(teamMemberEdit.name);
       setFirstName(first);
       setLastName(last);
       setEmail(teamMemberEdit.email);
-      setRole(teamMemberEdit.role || ROLE_OPTIONS[0]);
+      const resolved = resolveCrmSeatRoleId(teamMemberEdit.role);
+      setRole(
+        resolved && roleOptions.some((r) => r.id === resolved) ? resolved : defaultRole,
+      );
+    } else {
+      setRole(defaultRole);
     }
-  }, [open, teamMemberEdit]);
+  }, [open, teamMemberEdit, roleOptions]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -59,9 +74,17 @@ export function TeamMemberModal() {
       showToast('Client context missing.', 'error');
       return;
     }
+    if (!hasCrmPackage) {
+      showToast('Assign a CRM package before inviting CRM team seats.', 'error');
+      return;
+    }
     const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
     if (!fullName || !email.trim()) {
       showToast('Name and email are required.', 'error');
+      return;
+    }
+    if (!role) {
+      showToast('Select a CRM role for this package.', 'error');
       return;
     }
 
@@ -95,6 +118,15 @@ export function TeamMemberModal() {
       ? `Edit Member — ${teamMemberEdit.name}`
       : `Team Member — ${teamMemberEdit.name}`
     : 'Add Team Member';
+
+  const tierHint =
+    tier === '360'
+      ? 'CRM 360 — revenue + operational roles'
+      : tier === 'depot'
+        ? 'CRM Depot — revenue + operational roles'
+        : tier === 'field'
+          ? 'CRM Field — revenue roles only'
+          : 'No CRM package on this client';
 
   return (
     <Modal open={open} onClose={close} title={title}>
@@ -132,31 +164,41 @@ export function TeamMemberModal() {
           />
         </FormGroup>
         <FormRow2>
-          <FormGroup label="Role *">
+          <FormGroup label="CRM Role *">
             <select
               className="inp"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              disabled={saving}
+              disabled={saving || !hasCrmPackage || roleOptions.length === 0}
+              required
             >
-              {ROLE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
+              {!hasCrmPackage || roleOptions.length === 0 ? (
+                <option value="">No CRM roles available</option>
+              ) : (
+                roleOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                    {opt.seat === 'operational' ? ' (operational)' : ''}
+                  </option>
+                ))
+              )}
             </select>
+            <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>{tierHint}</div>
           </FormGroup>
           <FormGroup label="Product Access">
-            <select className="inp" defaultValue="SC + CRM" disabled>
-              <option>SC + CRM</option>
+            <select className="inp" value={accessLabel} disabled>
+              <option value={accessLabel}>{accessLabel}</option>
             </select>
+            <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>
+              From client package — not editable here
+            </div>
           </FormGroup>
         </FormRow2>
         <ModalFooter>
           <Button type="button" variant="secondary" onClick={close} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" className="bacc" disabled={saving}>
+          <Button type="submit" className="bacc" disabled={saving || !hasCrmPackage || !role}>
             {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Member'}
           </Button>
         </ModalFooter>
