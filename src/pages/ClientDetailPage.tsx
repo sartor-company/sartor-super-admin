@@ -39,6 +39,9 @@ type TeamMember = {
   name: string;
   email: string;
   role: string;
+  roleId?: string | null;
+  consoleRole?: string | null;
+  productAccess?: string | null;
   roleVariant: 'bp' | 'bb' | 'bn';
   access: string;
   login: string;
@@ -1138,6 +1141,9 @@ export function ClientDetailPage() {
                               name: m.name,
                               email: m.email,
                               role: m.role,
+                              roleId: m.roleId,
+                              consoleRole: m.consoleRole,
+                              productAccess: m.productAccess,
                             })
                           }
                         >

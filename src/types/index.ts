@@ -128,6 +128,9 @@ export interface TeamMemberEdit {
   name: string;
   email: string;
   role: string;
+  roleId?: string | null;
+  consoleRole?: string | null;
+  productAccess?: 'crm' | 'sc' | 'both' | string | null;
 }
 
 export interface TicketDetail {

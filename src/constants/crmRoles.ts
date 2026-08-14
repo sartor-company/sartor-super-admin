@@ -1,7 +1,9 @@
 import type { CrmTierType } from '../data/clients';
 
-/** CRM seat roles from SC-DOC-CRM-PRD-004 ADD-002 §3 (CEO is account owner, not invited). */
+export type ProductAccessId = 'crm' | 'sc' | 'both';
+
 export type CrmSeatRoleId =
+  | 'ceo'
   | 'admin'
   | 'rep'
   | 'finance'
@@ -10,33 +12,87 @@ export type CrmSeatRoleId =
   | 'wh'
   | 'driver';
 
-export type CrmSeatRole = {
-  id: CrmSeatRoleId;
+export type ScSeatRoleId = 'owner' | 'batch' | 'brand' | 'inv';
+
+export type SeatRole = {
+  id: string;
   label: string;
-  seat: 'revenue' | 'operational';
+  seat?: 'revenue' | 'operational';
 };
 
-export const CRM_SEAT_ROLES: CrmSeatRole[] = [
+export const PRODUCT_ACCESS_OPTIONS: { id: ProductAccessId; label: string }[] = [
+  { id: 'both', label: 'Sartor-Chain + CRM' },
+  { id: 'crm', label: 'CRM Only' },
+  { id: 'sc', label: 'SC DORA Only' },
+];
+
+export const CRM_SEAT_ROLES: SeatRole[] = [
+  { id: 'ceo', label: 'CEO', seat: 'revenue' },
   { id: 'admin', label: 'Admin', seat: 'revenue' },
-  { id: 'rep', label: 'Sales Representative', seat: 'revenue' },
-  { id: 'finance', label: 'Finance Manager', seat: 'revenue' },
+  { id: 'rep', label: 'Sales Rep', seat: 'revenue' },
+  { id: 'finance', label: 'Finance', seat: 'revenue' },
   { id: 'merch', label: 'Merchandiser', seat: 'revenue' },
   { id: 'inv', label: 'Inventory Officer', seat: 'operational' },
   { id: 'wh', label: 'Warehouse Manager', seat: 'operational' },
   { id: 'driver', label: 'Driver', seat: 'operational' },
 ];
 
-const FIELD_IDS: CrmSeatRoleId[] = ['admin', 'rep', 'finance', 'merch'];
+export const SC_SEAT_ROLES: SeatRole[] = [
+  { id: 'owner', label: 'Account Owner' },
+  { id: 'batch', label: 'Batch Admin' },
+  { id: 'brand', label: 'Brand Manager' },
+  { id: 'inv', label: 'Investigation Officer' },
+];
 
-export function crmRolesForTier(tier: CrmTierType | null | undefined): CrmSeatRole[] {
-  if (tier === 'depot' || tier === '360') return CRM_SEAT_ROLES;
-  return CRM_SEAT_ROLES.filter((r) => FIELD_IDS.includes(r.id));
+const FIELD_IDS: CrmSeatRoleId[] = ['ceo', 'admin', 'rep', 'finance', 'merch'];
+const DEPOT_IDS: CrmSeatRoleId[] = [
+  'ceo',
+  'admin',
+  'rep',
+  'finance',
+  'merch',
+  'inv',
+  'wh',
+  'driver',
+];
+const CRM360_IDS: CrmSeatRoleId[] = [
+  'ceo',
+  'admin',
+  'rep',
+  'inv',
+  'wh',
+  'driver',
+  'merch',
+];
+
+export function productAccessOptionsForTier(
+  tier: CrmTierType | null | undefined,
+): { id: ProductAccessId; label: string }[] {
+  if (tier === '360') return PRODUCT_ACCESS_OPTIONS;
+  return [{ id: 'crm', label: 'CRM Only' }];
 }
 
-export function resolveCrmSeatRoleId(raw?: string | null): CrmSeatRoleId | '' {
+export function defaultProductAccess(tier: CrmTierType | null | undefined): ProductAccessId {
+  return tier === '360' ? 'both' : 'crm';
+}
+
+export function crmRolesForTier(tier: CrmTierType | null | undefined): SeatRole[] {
+  const ids =
+    tier === '360' ? CRM360_IDS : tier === 'depot' ? DEPOT_IDS : FIELD_IDS;
+  return CRM_SEAT_ROLES.filter((r) => ids.includes(r.id as CrmSeatRoleId));
+}
+
+export function scRolesForAccess(): SeatRole[] {
+  return SC_SEAT_ROLES;
+}
+
+export function resolveCrmSeatRoleId(raw?: string | null): string {
   if (!raw) return '';
   const key = raw.trim().toLowerCase();
-  const aliases: Record<string, CrmSeatRoleId | ''> = {
+  const aliases: Record<string, string> = {
+    ceo: 'ceo',
+    'managing director': 'ceo',
+    'ceo / managing director': 'ceo',
     admin: 'admin',
     'crm admin': 'admin',
     rep: 'rep',
@@ -53,28 +109,29 @@ export function resolveCrmSeatRoleId(raw?: string | null): CrmSeatRoleId | '' {
     'warehouse manager': 'wh',
     manager: 'wh',
     driver: 'driver',
-    user: '',
-    'batch admin': '',
-    'brand manager': '',
   };
-  if (Object.prototype.hasOwnProperty.call(aliases, key)) return aliases[key];
-  const hit = CRM_SEAT_ROLES.find((r) => r.label.toLowerCase() === key);
-  return hit?.id || '';
+  return aliases[key] || '';
 }
 
-export function productAccessLabel(client: {
-  crmEnabled?: boolean;
-  scEnabled?: boolean;
-  services?: { scdora?: boolean; crm?: boolean };
-} | null): string {
-  if (!client) return '—';
-  const hasCrm = !!(client.crmEnabled || client.services?.crm);
-  const hasSc =
-    client.services?.scdora === false
-      ? false
-      : client.scEnabled !== false;
-  if (hasCrm && hasSc) return 'Sartor-Chain + CRM';
-  if (hasCrm) return 'CRM';
-  if (hasSc) return 'Sartor-Chain';
-  return '—';
+export function resolveScSeatRoleId(raw?: string | null): string {
+  if (!raw) return '';
+  const key = raw.trim().toLowerCase();
+  const aliases: Record<string, string> = {
+    owner: 'owner',
+    'account owner': 'owner',
+    batch: 'batch',
+    'batch admin': 'batch',
+    brand: 'brand',
+    'brand manager': 'brand',
+    inv: 'inv',
+    'investigation officer': 'inv',
+  };
+  return aliases[key] || '';
+}
+
+export function productAccessLabel(access?: string | null): string {
+  if (access === 'both') return 'Sartor-Chain + CRM';
+  if (access === 'sc') return 'SC DORA Only';
+  if (access === 'crm') return 'CRM Only';
+  return access || '—';
 }
