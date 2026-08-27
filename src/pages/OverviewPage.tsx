@@ -285,7 +285,7 @@ export function OverviewPage() {
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          followUp(c.name, 'SMS credits at 12%.', c._id);
+                          followUp(c.name, 'Communication credits at 12%.', c._id);
                         }}
                       >
                         Follow Up

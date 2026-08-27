@@ -353,7 +353,8 @@ export function ClientDetailPage() {
     try {
       const patch: Record<string, number> = {};
       if (creditType === 'PIN Authentication') patch.pinCredits = pinCredits + qty;
-      else if (creditType === 'SMS Notifications') patch.smsCredits = smsCredits + qty;
+      else if (creditType === 'SMS Notifications' || creditType === 'Communication Credits')
+        patch.smsCredits = smsCredits + qty;
       else {
         showToast('Batch calibration credits are logged via invoice only.', 'success');
       }
@@ -845,7 +846,7 @@ export function ClientDetailPage() {
               </div>
             </div>
             <div className="kcard">
-              <div className="klbl">SMS Notifications</div>
+              <div className="klbl">Communication Credits</div>
               <div className="kval">{smsCredits.toLocaleString()}</div>
               <div className="ktrend dn">
                 {Math.round((1 - smsCredits / Math.max(10000, smsCredits)) * 100)}% used — monitor
@@ -870,7 +871,7 @@ export function ClientDetailPage() {
                 <select className="inp" value={creditType} onChange={(e) => setCreditType(e.target.value)}>
                   <option>Batch Calibration</option>
                   <option>PIN Authentication</option>
-                  <option>SMS Notifications</option>
+                  <option>Communication Credits</option>
                 </select>
               </FormGroup>
               <FormGroup label="Quantity to Add">

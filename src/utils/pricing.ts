@@ -35,7 +35,7 @@ export const BILL = {
   defaultCredits: [
     { type: 'Batch Calibration', bundle: 'Starter', qty: '5 credits', value: 800_000 },
     { type: 'PIN Authentication', bundle: 'Entry', qty: '10,000 PINs', value: 200_000 },
-    { type: 'SMS Notifications', bundle: 'Starter', qty: '10,000 SMS', value: 50_000 },
+    { type: 'Communication Credits', bundle: 'Starter', qty: '10,000 credits', value: 50_000 },
   ],
   annualDiscount: 0.8,
 } as const;
@@ -80,9 +80,9 @@ const ADD_CREDIT_MAP: Record<string, [string, number]> = {
   pinEntry: ['PIN Authentication — Entry (10,000)', 200_000],
   pinGrowth: ['PIN Authentication — Growth (50,000)', 600_000],
   pinEnterprise: ['PIN Authentication — Enterprise (200,000)', 1_800_000],
-  smsStarter: ['SMS — Starter (10,000)', 50_000],
-  smsStandard: ['SMS — Standard (50,000)', 200_000],
-  smsEnterprise: ['SMS — Enterprise (200,000)', 600_000],
+  smsStarter: ['Communication — Starter (10,000)', 50_000],
+  smsStandard: ['Communication — Standard (50,000)', 200_000],
+  smsEnterprise: ['Communication — Enterprise (200,000)', 600_000],
 };
 
 export function normalizeCrmTier(raw?: string | null): CrmTierType {

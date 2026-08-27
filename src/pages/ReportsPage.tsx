@@ -525,7 +525,7 @@ export function ReportsPage() {
                 <tr>
                   <th>Client</th>
                   <th>PIN Credits</th>
-                  <th>SMS Credits</th>
+                  <th>Comm. Credits</th>
                   <th>Credit Health</th>
                   <th>Actions</th>
                 </tr>

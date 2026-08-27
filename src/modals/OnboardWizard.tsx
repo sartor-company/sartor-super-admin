@@ -44,9 +44,9 @@ const ADD_CREDIT_OPTIONS: { key: string; label: string }[] = [
   { key: 'pinEntry', label: 'PIN — Entry (10,000) — ₦200,000' },
   { key: 'pinGrowth', label: 'PIN — Growth (50,000) — ₦600,000' },
   { key: 'pinEnterprise', label: 'PIN — Enterprise (200,000) — ₦1,800,000' },
-  { key: 'smsStarter', label: 'SMS — Starter (10,000) — ₦50,000' },
-  { key: 'smsStandard', label: 'SMS — Standard (50,000) — ₦200,000' },
-  { key: 'smsEnterprise', label: 'SMS — Enterprise (200,000) — ₦600,000' },
+  { key: 'smsStarter', label: 'Communication — Starter (10,000) — ₦50,000' },
+  { key: 'smsStandard', label: 'Communication — Standard (50,000) — ₦200,000' },
+  { key: 'smsEnterprise', label: 'Communication — Enterprise (200,000) — ₦600,000' },
 ];
 
 function freshObState() {

@@ -282,8 +282,8 @@ export function SettingsPage() {
             </div>
             <div className="twrap">
               <div>
-                <div className="tlbl">Auto-alert clients at SMS credit threshold</div>
-                <div className="tdesc">Send auto-notification to Account Owner when SMS credits drop below</div>
+                <div className="tlbl">Auto-alert clients at communication credit threshold</div>
+                <div className="tdesc">Send auto-notification to Account Owner when communication credits (SMS + email) drop below</div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input
