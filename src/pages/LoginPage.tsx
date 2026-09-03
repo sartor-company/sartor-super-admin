@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { platformApi } from '../api/platform';
 import { useAuthStore } from '../store/authStore';
+import { getRememberedEmail, setRememberedEmail } from '../store/authStorage';
 import { ROLES } from '../constants/roles';
 import type { RoleId } from '../types';
 import { appToast } from '../utils/appFeedback';
@@ -29,10 +30,10 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const sessionExpired = searchParams.get('session') === 'expired';
   const setAuth = useAuthStore((s) => s.setAuth);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => getRememberedEmail());
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(() => Boolean(getRememberedEmail()));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -61,14 +62,18 @@ export function LoginPage() {
         return;
       }
       const role = (data.platformRole || 'super') as RoleId;
-      setAuth({
-        _id: data._id,
-        fullName: data.fullName,
-        email: data.email,
-        token: data.token,
-        accountType: data.accountType,
-        platformRole: role,
-      });
+      setAuth(
+        {
+          _id: data._id,
+          fullName: data.fullName,
+          email: data.email,
+          token: data.token,
+          accountType: data.accountType,
+          platformRole: role,
+        },
+        remember,
+      );
+      setRememberedEmail(remember ? email.trim() : null);
       navigate(ROLES[role]?.defaultPath || '/');
     } catch (err: unknown) {
       const msg =
