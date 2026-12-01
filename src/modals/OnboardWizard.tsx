@@ -109,7 +109,8 @@ function Step3Engagement({
           : tier === 'depot'
             ? Math.max(5, s.revSeats || 5)
             : Math.max(3, s.revSeats || 3),
-      services: { ...s.services, scdora: tier === '360' ? true : s.services.scdora },
+      services: { ...s.services, scdora: tier === '360' },
+      engagement: 'full',
     }));
   };
 
@@ -264,7 +265,7 @@ function Step3Engagement({
         </>
       )}
 
-      {ob.services.scdora && !isFieldDepot && (
+      {ob.services.scdora && !is360 && (
         <>
           <div className="sdiv" style={{ marginTop: 0 }}>
             Sartor-Chain & DORA AI — Engagement
@@ -744,10 +745,14 @@ export function OnboardWizard() {
               <ServiceCard
                 selected={ob.services.scdora}
                 onClick={() =>
-                  setOb((s) => ({
-                    ...s,
-                    services: { ...s.services, scdora: !s.services.scdora },
-                  }))
+                  setOb((s) => {
+                    const scdora = !s.services.scdora;
+                    return {
+                      ...s,
+                      services: { ...s.services, scdora },
+                      engagement: scdora ? s.engagement : 'full',
+                    };
+                  })
                 }
                 title="🔒 Sartor-Chain & DORA AI"
                 description="Blockchain track-and-trace + AI visual authentication + cryptographic PIN verification."

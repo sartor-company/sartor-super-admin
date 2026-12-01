@@ -46,6 +46,11 @@ export const platformApi = {
   patchClient: (id: string, body: Record<string, unknown>) =>
     apiClient.patch(`/sartor/clients/${id}`, body).then((r) => unwrap(r)),
 
+  resetClientPassword: (id: string, password: string) =>
+    apiClient
+      .post(`/sartor/clients/${id}/reset-password`, { password })
+      .then((r) => unwrap(r)),
+
   addNote: (id: string, text: string, warn?: boolean) =>
     apiClient.post(`/sartor/clients/${id}/notes`, { text, warn }).then((r) => unwrap(r)),
 

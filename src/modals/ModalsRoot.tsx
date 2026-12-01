@@ -73,6 +73,14 @@ export function ModalsRoot() {
   const { staff, refresh } = usePlatform();
 
   const [editName, setEditName] = useState('');
+  const [editContact, setEditContact] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editAddress, setEditAddress] = useState('');
+  const [editIndustry, setEditIndustry] = useState('');
+  const [editRc, setEditRc] = useState('');
+  const [editPassword, setEditPassword] = useState('');
+  const [editPassword2, setEditPassword2] = useState('');
   const [editSaving, setEditSaving] = useState(false);
 
   const [crmTierSel, setCrmTierSel] = useState(1);
@@ -102,7 +110,18 @@ export function ModalsRoot() {
   const reviewOpen = isOpen('model-review');
 
   useEffect(() => {
-    if (editOpen && selectedClient) setEditName(selectedClient.name);
+    if (editOpen && selectedClient) {
+      const phone = selectedClient.phone || selectedClient.contactPhone || '';
+      setEditName(selectedClient.name);
+      setEditContact(selectedClient.contactName || '');
+      setEditEmail(selectedClient.email || '');
+      setEditPhone(phone === '—' ? '' : phone);
+      setEditAddress(selectedClient.location === '—' ? '' : selectedClient.location);
+      setEditIndustry(selectedClient.industry === '—' ? '' : selectedClient.industry);
+      setEditRc(selectedClient.rc === '—' ? '' : selectedClient.rc);
+      setEditPassword('');
+      setEditPassword2('');
+    }
   }, [editOpen, selectedClient]);
   useEffect(() => {
     if (seatOpen && selectedClient) setSeats(selectedClient.crmSeats || 3);
@@ -697,16 +716,62 @@ export function ModalsRoot() {
         onClose={() => closeModal('edit-client')}
         title={`Edit Client${selectedClient ? ` — ${selectedClient.name}` : ''}`}
       >
-        <FormGroup label="Company Name">
-          <input
-            className="inp"
-            value={editName}
-            onChange={(e) => setEditName(e.target.value)}
-          />
+        <FormRow2>
+          <FormGroup label="Company Name">
+            <input className="inp" value={editName} onChange={(e) => setEditName(e.target.value)} />
+          </FormGroup>
+          <FormGroup label="Contact Name">
+            <input className="inp" value={editContact} onChange={(e) => setEditContact(e.target.value)} />
+          </FormGroup>
+        </FormRow2>
+        <FormRow2>
+          <FormGroup label="Email">
+            <input
+              className="inp"
+              type="email"
+              value={editEmail}
+              onChange={(e) => setEditEmail(e.target.value)}
+            />
+          </FormGroup>
+          <FormGroup label="Phone">
+            <input className="inp" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
+          </FormGroup>
+        </FormRow2>
+        <FormGroup label="Address">
+          <input className="inp" value={editAddress} onChange={(e) => setEditAddress(e.target.value)} />
         </FormGroup>
-        <FormGroup label="RC Number">
-          <input className="inp" readOnly value={selectedClient?.rc ?? ''} />
-        </FormGroup>
+        <FormRow2>
+          <FormGroup label="Industry">
+            <input className="inp" value={editIndustry} onChange={(e) => setEditIndustry(e.target.value)} />
+          </FormGroup>
+          <FormGroup label="RC Number">
+            <input className="inp" value={editRc} onChange={(e) => setEditRc(e.target.value)} />
+          </FormGroup>
+        </FormRow2>
+        <div className="sdiv">Reset password</div>
+        <p style={{ fontSize: 12, color: 'var(--text2)', margin: '0 0 8px' }}>
+          Leave blank to keep the current password. The client signs in with the new password immediately.
+        </p>
+        <FormRow2>
+          <FormGroup label="New Password">
+            <input
+              className="inp"
+              type="password"
+              autoComplete="new-password"
+              value={editPassword}
+              onChange={(e) => setEditPassword(e.target.value)}
+            />
+          </FormGroup>
+          <FormGroup label="Confirm Password">
+            <input
+              className="inp"
+              type="password"
+              autoComplete="new-password"
+              value={editPassword2}
+              onChange={(e) => setEditPassword2(e.target.value)}
+            />
+          </FormGroup>
+        </FormRow2>
         <ModalFooter>
           <Button
             variant="danger"
@@ -737,12 +802,42 @@ export function ModalsRoot() {
             disabled={editSaving || !selectedClient?._id}
             onClick={async () => {
               if (!selectedClient?._id || !editName.trim()) return;
+              const email = editEmail.trim().toLowerCase();
+              if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showToast('Enter a valid email.', 'error');
+                return;
+              }
+              if (editPassword || editPassword2) {
+                if (editPassword.length < 8) {
+                  showToast('Password must be at least 8 characters.', 'error');
+                  return;
+                }
+                if (editPassword !== editPassword2) {
+                  showToast('Passwords do not match.', 'error');
+                  return;
+                }
+              }
               setEditSaving(true);
               try {
-                await platformApi.patchClient(selectedClient._id, { fullName: editName.trim() });
+                await platformApi.patchClient(selectedClient._id, {
+                  fullName: editName.trim(),
+                  contactName: editContact.trim(),
+                  email,
+                  phone: editPhone.trim(),
+                  address: editAddress.trim(),
+                  industry: editIndustry.trim(),
+                  rcNumber: editRc.trim(),
+                });
+                if (editPassword) {
+                  await platformApi.resetClientPassword(selectedClient._id, editPassword);
+                }
                 await refresh();
+                notifyClientReload();
                 closeModal('edit-client');
-                showToast('Client details updated.', 'success');
+                showToast(
+                  editPassword ? 'Client details saved and password reset.' : 'Client details updated.',
+                  'success',
+                );
               } catch (e) {
                 showToast(e instanceof Error ? e.message : 'Could not save.', 'error');
               } finally {

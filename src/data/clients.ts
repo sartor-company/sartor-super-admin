@@ -10,6 +10,8 @@ export interface Client {
   _id?: string;
   name: string;
   email?: string;
+  phone?: string | null;
+  contactPhone?: string;
   code: string;
   rc: string;
   av: string;

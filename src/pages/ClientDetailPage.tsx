@@ -307,7 +307,10 @@ export function ClientDetailPage() {
 
   const inactive = client.accountActivated === false || client.accountStatus === 'inactive';
   const latestInvoice = d?.latestInvoice;
-  const pilot = !inactive && (client.scband === 'Pilot' || d?.engagement === 'pilot');
+  const pilot =
+    !inactive &&
+    tierProfile.hasAuth &&
+    (client.engagement === 'pilot' || d?.engagement === 'pilot');
   const crmVar = crmPillVariant(client.crm);
   const crmLbl = crmPillLabel(client.crm);
   const skuCount = String(skuTotal);
