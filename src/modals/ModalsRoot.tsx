@@ -835,7 +835,9 @@ export function ModalsRoot() {
                 notifyClientReload();
                 closeModal('edit-client');
                 showToast(
-                  editPassword ? 'Client details saved and password reset.' : 'Client details updated.',
+                  editPassword
+                    ? 'Client details saved. Password reset — they must set a new password on next login.'
+                    : 'Client details updated.',
                   'success',
                 );
               } catch (e) {
